@@ -1,0 +1,44 @@
+PROJECT NAME
+Pintu
+
+PROJECT DESCRIPTION
+Pintu (Vietnamese and Malay for "door") is an on-chain membership pass platform for gyms, co-working spaces, clubs, and creator communities built on the Stellar blockchain. Each membership becomes a per-member Stellar asset. Holding the asset in an authorized trustline proves active membership. Venue owners mint passes with sponsored reserves, collect USDC renewals via SEP-7 QR codes, and enforce lapses on-chain with clawback, so access status is always verifiable.
+
+PROBLEM STATEMENT
+Gyms, co-working spaces, and clubs across Southeast Asia manage memberships with paper cards, spreadsheets, or closed apps that cannot interoperate. Members forge or share cards, and owners have no automated way to revoke access when a membership lapses or to collect renewal payments digitally. Small operators also cannot ask members to fund blockchain accounts with XLM just to hold a credential.
+
+PROPOSED SOLUTION
+Pintu replaces physical membership cards with Stellar pass assets. Each venue issues a named asset (for example LANPASS for Nguyen Thi Lan's co-working space). A member holds exactly one token in an authorized trustline, funded by sponsored reserves so the member never touches XLM. Renewal is triggered by scanning a SEP-7 USDC payment QR code with any Stellar wallet. When a membership lapses, the issuer revokes the trustline flag and claws back the token, flipping the access badge from ACTIVE to LAPSED instantly. Every state change is recorded as a Horizon event in a live Server-Sent Events feed.
+
+TARGET USERS / AUDIENCE
+Primary users are small and medium venue owners in Southeast Asia, represented by the persona Nguyen Thi Lan, a Ho Chi Minh City market vendor who now runs a co-working membership business priced in Vietnamese dong. Secondary users are members who want portable, wallet-based proof of membership that works across venues.
+
+SELECTED FOCUS TRACK
+Track C - Community and Social
+
+EXPECTED STELLAR INTEGRATION
+1. Clawback with AUTH_CLAWBACK_ENABLED: Pass assets are issued with the clawback flag so the issuer can reclaim a token from a lapsed member, enforcing membership rules on-chain.
+2. Trustline Authorization with AUTH_REVOCABLE and SetTrustLineFlags: The issuer authorizes a member trustline on join and revokes the authorized flag on lapse or suspension.
+3. CAP-33 Sponsored Reserves: The issuer sponsors the base reserve and trustline reserve for each member, so members never need to hold or spend XLM.
+4. USDC Settlement: Renewal payments are denominated and settled in USDC, a stable unit that maps to a real Vietnamese dong price for the owner.
+5. SEP-7 Payment URI: Renewals use SEP-7 web+stellar:pay URIs carrying the USDC amount, asset, and a text memo (RENEW-{memberId}). Members scan the QR with any compliant wallet.
+6. Horizon SSE Stream: The events page consumes a Server-Sent Events stream, built with a manual ReadableStream, that surfaces membership events (joins, renewals, lapses, clawbacks) in real time.
+
+WOW MOMENT
+A membership lapses, the issuer claws back the pass asset, and the access badge flips from ACTIVE to LAPSED instantly on-chain with the transaction recorded in the live feed.
+
+DEMO VENUE ACCOUNTS
+Ben Thanh Co-Work (coworking, Ho Chi Minh City)
+Owner: Nguyen Thi Lan
+Pass Asset: LANPASS
+Renewal: 15 USDC per 30 days, about 375,000 dong
+Testnet Issuer: GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+
+FitZone Gym (gym, Jakarta)
+Owner: Budi Santoso
+Pass Asset: GYPASS
+Renewal: 10 USDC per 30 days
+
+NETWORK AND RUN
+Network: Stellar Testnet
+One command demo: pnpm run demo (db push, seed, dev server on PORT 3003)

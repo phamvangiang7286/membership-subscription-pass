@@ -1,0 +1,19 @@
+ELEVATOR PITCH
+Pintu puts your gym or co-working membership on the Stellar blockchain. Venue owners mint tamper-proof pass assets, control access with trustline flags, collect USDC renewals with a QR scan, and claw back lapsed passes on-chain. No paper cards, no spreadsheets, no fraud, and members never touch XLM.
+
+PROBLEM AND TARGET USER
+Nguyen Thi Lan started as a Ben Thanh market vendor in Ho Chi Minh City and now runs Ben Thanh Co-Work, a co-working membership business. She manages members with a spreadsheet and printed QR badges that members photograph and share. Forged badges cost her two to three million dong per month in lost revenue. She needs a system that is unforgeable, easy to operate, priced in dong, and works with wallets her members already use without asking them to buy XLM.
+
+SOLUTION
+Pintu issues a Stellar asset per venue (LANPASS for Ben Thanh Co-Work) with the AUTH_REVOCABLE and AUTH_CLAWBACK_ENABLED flags. When a member joins, the issuer sponsors the reserves and the wallet establishes a trustline that the issuer authorizes. The pass token, with a balance of one, is the membership credential. When a member nears expiry, a SEP-7 QR code appears on the profile. The member scans it with a Stellar wallet, pays 15 USDC, and the issuer extends the pass for another 30 days. When a member stops paying, the issuer revokes the trustline flag and claws back the token. The whole lifecycle is visible in the live Horizon event stream.
+
+DEMO
+1. Land on the Pintu homepage showing the two demo venues.
+2. Open Ben Thanh Co-Work to see four members in a grid with status badges.
+3. Click an active member nearing expiry to see the SEP-7 renewal QR code.
+4. Scan the SEP-7 QR with a Stellar wallet to renew for 15 USDC.
+5. Click the lapsed member Le Minh Duc to see the clawed-back pass with the LAPSED badge.
+6. Visit the live event feed to see all membership events in real time.
+
+WOW MOMENT
+The wow moment is the member detail page for Le Minh Duc. The status badge shows LAPSED in red, the trustline shows Revoked, the pass balance is zero, and a banner reads Pass Clawed Back - Access LAPSED. This shows that Stellar clawback flips access from ACTIVE to LAPSED instantly on-chain, with no middleman, and the change is verifiable on Stellar.

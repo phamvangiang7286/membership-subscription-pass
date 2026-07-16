@@ -1,0 +1,76 @@
+SYSTEM OVERVIEW (ASCII)
+
+  Browser (React 19 / Next.js 16 App Router)
+       |
+       | HTTPS fetch  +  Server-Sent Events
+       |
+  Next.js API Routes (Node.js, PORT 3003)
+       |                        |
+       |                        | SSE (manual ReadableStream)
+       |                        |
+  Drizzle ORM               Horizon Testnet
+  (node-postgres)           (asset issue, trustline flags,
+       |                     clawback, payments, events)
+       |
+  PostgreSQL
+  (stellar_agent_c)
+
+
+END-TO-END FLOW
+
+1. MEMBER JOIN
+   Browser calls GET /api/venues/1/members
+   Server queries DB for members of the venue
+   Issuer sponsors reserves (CAP-33) and authorizes the member trustline
+   Response carries status, trustlineStatus, expiresAt for each member
+   UI renders the member card grid with status badges
+
+2. RENEWAL QR GENERATION (SEP-7)
+   Browser calls GET /api/members/2/renewal-qr
+   Server loads member and venue, converts the renewal fee with usdcToHuman
+   Server calls buildRenewalUri with destination, asset USDC, amount, memo RENEW-2
+   Returns SEP-7 URI: web+stellar:pay?destination=...&amount=15.00&asset_code=USDC&memo=RENEW-2
+   UI renders the QR canvas; member scans with a Stellar wallet and pays 15 USDC
+
+3. LIVE EVENT STREAM (HORIZON SSE)
+   Browser opens EventSource on /api/events/stream
+   Server creates a ReadableStream and emits a frame every 3 seconds
+   Each frame: data: [{eventType, memberId, venueId, txHash, createdAt}]\n\n
+   Browser parses SSE frames and updates the feed in real time
+   On disconnect the request abort signal clears the interval and closes the stream
+
+4. CLAWBACK FLOW (the wow moment)
+   A member lapses (status lapsed, expiresAt earlier than now)
+   Issuer calls SetTrustLineFlags to revoke the authorized flag (AUTH_REVOCABLE)
+   DB updated: trustlineStatus = revoked
+   Issuer calls the CLAWBACK operation (AUTH_CLAWBACK_ENABLED) to reclaim the pass
+   DB updated: passBalance = 0, status = lapsed
+   A horizon event of type clawback is inserted
+   The SSE stream broadcasts the clawback event and the access badge flips to LAPSED
+
+
+STATE MACHINE
+
+Member Status:
+  pending     -> active     (trustline authorized and pass sent)
+  active      -> lapsed     (expiry passed, no renewal)
+  lapsed      -> active     (renewal payment received, pass re-issued)
+  active      -> pending    (trustline flag revoked by issuer)
+
+Trustline Status:
+  none        -> authorized (member trusts asset, issuer authorizes)
+  authorized  -> revoked    (issuer revokes on lapse or suspension)
+  revoked     -> authorized (issuer reinstates after renewal)
+
+
+API ENDPOINTS
+
+GET  /api/venues                  List all venues
+GET  /api/venues/:id              Get a single venue
+GET  /api/venues/:id/members      List members for a venue
+GET  /api/members/:id             Get a single member
+GET  /api/members/:id/renewal-qr  Get the SEP-7 renewal URI and QR data
+GET  /api/renewals                List recent renewals
+GET  /api/events                  List recent horizon events
+GET  /api/events/stream           SSE stream of live horizon events
+GET  /api/health                  Health check
